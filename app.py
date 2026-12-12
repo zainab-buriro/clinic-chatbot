@@ -7,7 +7,8 @@ from langchain_community.vectorstores import FAISS
 from langchain_classic.chains import RetrievalQA
 import os
 
-os.environ["GOOGLE_API_KEY"] = "GOOGLE_API_KEY"
+os.environ["GOOGLE_API_KEY"] = st.secrets["GOOGLE_API_KEY"]
+
 
 
 st.set_page_config(page_title="AI Business Assistant", page_icon="🤖")
