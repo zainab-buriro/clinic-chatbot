@@ -14,6 +14,15 @@ api_key = st.secrets["GOOGLE_API_KEY"].strip()
 st.set_page_config(page_title="AI Business Assistant", page_icon="🤖")
 st.title("🤖 24/7 AI Customer Support Assistant")
 st.write("Ask anything about our services, timings, pricing, or appointments!")
+st.info("""
+💡 **Demo Knowledge Base (Hyderabad Dental Clinics):**
+Fatima Dental Care • The City Dental Clinic • Royal Dental Clinic • Dr Munesh Kumar Dental Care • Dr Shaheer Dental Clinic
+
+**Try asking:**
+* *"What are the timings and address of Royal Dental Clinic in Qasimabad?"*
+* *"What is the consultation fee for Dr Munesh Kumar Dental Care?"*
+""")
+
 
 @st.cache_resource
 def setup_chatbot():
