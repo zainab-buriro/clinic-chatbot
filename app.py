@@ -1,6 +1,7 @@
 import streamlit as st
-from langchain_community.document_loaders import PyPDFLoader
-from langchain_google_genai import ChatGoogleGenerativeAI
+from pypdf import PdfReader
+from google import genai
+from google.genai import types
 import pandas as pd
 from datetime import datetime
 
@@ -18,16 +19,15 @@ api_key = st.secrets["GOOGLE_API_KEY"].strip()
 
 @st.cache_data
 def load_clinic_data():
-    loader = PyPDFLoader("clinic_info.pdf")
-    pages = loader.load()
-    return "\n\n".join([p.page_content for p in pages])
+    reader = PdfReader("clinic_info.pdf")
+    return "\n\n".join([page.extract_text() or "" for page in reader.pages])
 
 @st.cache_resource
-def get_llm():
-    return ChatGoogleGenerativeAI(model="gemini-3.8-flash", temperature=0, google_api_key=api_key)
+def get_client():
+    return genai.Client(api_key=api_key)
 
 clinic_text = load_clinic_data()
-llm = get_llm()
+client = get_client()
 
 if "messages" not in st.session_state:
     st.session_state.messages = [
@@ -116,8 +116,15 @@ Clinic Information:
 {clinic_text}
 
 Patient Question: {prompt}"""
-            response = llm.invoke(system_prompt)
-            answer = response.content
+            response = client.models.generate_content(
+                model="gemini-2.5-flash",
+                contents=system_prompt,
+                config=types.GenerateContentConfig(
+                    temperature=0,
+                    thinking_config=types.ThinkingConfig(thinking_budget=0)
+                )
+            )
+            answer = response.text
             full_reply = f"{answer}\n\n*Need to book an appointment or ask something not listed? Use the **Human Handoff** form on the left for a front-desk callback.*"
             st.markdown(full_reply)
             st.session_state.messages.append({"role": "assistant", "content": full_reply})
