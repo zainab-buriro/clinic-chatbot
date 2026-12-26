@@ -1,10 +1,6 @@
 import streamlit as st
 from langchain_community.document_loaders import PyPDFLoader
-from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
-from langchain_community.vectorstores import FAISS
-from langchain_classic.chains import RetrievalQA
-from langchain_core.prompts import PromptTemplate
+from langchain_google_genai import ChatGoogleGenerativeAI
 import pandas as pd
 from datetime import datetime
 
@@ -35,47 +31,22 @@ st.markdown("""
 
 api_key = st.secrets["GOOGLE_API_KEY"].strip()
 
-@st.cache_resource
-def setup_chatbot():
+@st.cache_data
+def load_clinic_data():
     loader = PyPDFLoader("clinic_info.pdf")
-    documents = loader.load()
-    text_splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
-    docs = text_splitter.split_documents(documents)
-    
-    # Fast Google Cloud Embeddings (2-second responses)
-    embeddings = GoogleGenerativeAIEmbeddings(
-        model="models/gemini-embedding-001",
-        google_api_key=api_key
-    )
-    vectorstore = FAISS.from_documents(docs, embeddings)
-    
-    # Natural Front-Desk Prompt (No robotic "Based on context" lines)
-    prompt_template = """You are a polite, helpful front-desk assistant for Hyderabad dental clinics.
-Answer the patient's question directly and naturally using ONLY the clinic information below.
-Do NOT say "Based on the provided context" or mention any document. If the answer is not listed, politely say you don't have that detail right now and invite them to use the Human Handoff form on the left for a callback.
+    pages = loader.load()
+    return "\n\n".join([p.page_content for p in pages])
 
-Clinic Information:
-{context}
-
-Patient Question: {question}
-Helpful Answer:"""
-
-    PROMPT = PromptTemplate(template=prompt_template, input_variables=["context", "question"])
-    
-    llm = ChatGoogleGenerativeAI(
-        model="gemini-3.8-flash",
+@st.cache_resource
+def get_llm():
+    return ChatGoogleGenerativeAI(
+        model="gemini-2.5-flash",
         temperature=0,
         google_api_key=api_key
     )
-    qa_chain = RetrievalQA.from_chain_type(
-        llm=llm,
-        chain_type="stuff",
-        retriever=vectorstore.as_retriever(),
-        chain_type_kwargs={"prompt": PROMPT}
-    )
-    return qa_chain
 
-qa = setup_chatbot()
+clinic_text = load_clinic_data()
+llm = get_llm()
 
 # Initialize session states
 if "messages" not in st.session_state:
@@ -162,8 +133,16 @@ if prompt:
 
     with st.chat_message("assistant"):
         with st.spinner("Checking clinic records..."):
-            response = qa.invoke(prompt)
-            answer = response["result"]
+            system_prompt = f"""You are a polite, helpful front-desk assistant for Hyderabad dental clinics.
+Answer the patient's question directly and naturally using ONLY the clinic information below.
+Do NOT say "Based on the provided context" or mention any document. If the answer is not listed, politely say you don't have that detail right now and invite them to use the Human Handoff form on the left for a callback.
+
+Clinic Information:
+{clinic_text}
+
+Patient Question: {prompt}"""
+            response = llm.invoke(system_prompt)
+            answer = response.content
             full_reply = f"{answer}\n\n*Need to book an appointment or ask something not listed? Use the **Human Handoff** form on the left for a front-desk callback.*"
             st.markdown(full_reply)
             st.session_state.messages.append({"role": "assistant", "content": full_reply})
