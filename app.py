@@ -46,7 +46,7 @@ def setup_chatbot():
     vectorstore = FAISS.from_documents(docs, embeddings)
     
     llm = ChatGoogleGenerativeAI(
-        model="gemini-2.5-flash",
+        model="gemini-3.8-flash",
         temperature=0,
         google_api_key=api_key
     )
