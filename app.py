@@ -1,10 +1,10 @@
 import streamlit as st
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_google_genai import ChatGoogleGenerativeAI
-from langchain_huggingface import HuggingFaceEmbeddings
+from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
 from langchain_community.vectorstores import FAISS
 from langchain_classic.chains import RetrievalQA
+from langchain_core.prompts import PromptTemplate
 import pandas as pd
 from datetime import datetime
 
@@ -42,18 +42,36 @@ def setup_chatbot():
     text_splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
     docs = text_splitter.split_documents(documents)
     
-    embeddings = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
+    # Fast Google Cloud Embeddings (2-second responses)
+    embeddings = GoogleGenerativeAIEmbeddings(
+        model="models/gemini-embedding-001",
+        google_api_key=api_key
+    )
     vectorstore = FAISS.from_documents(docs, embeddings)
     
+    # Natural Front-Desk Prompt (No robotic "Based on context" lines)
+    prompt_template = """You are a polite, helpful front-desk assistant for Hyderabad dental clinics.
+Answer the patient's question directly and naturally using ONLY the clinic information below.
+Do NOT say "Based on the provided context" or mention any document. If the answer is not listed, politely say you don't have that detail right now and invite them to use the Human Handoff form on the left for a callback.
+
+Clinic Information:
+{context}
+
+Patient Question: {question}
+Helpful Answer:"""
+
+    PROMPT = PromptTemplate(template=prompt_template, input_variables=["context", "question"])
+    
     llm = ChatGoogleGenerativeAI(
-        model="gemini-3.8-flash",
+        model="gemini-2.5-flash",
         temperature=0,
         google_api_key=api_key
     )
     qa_chain = RetrievalQA.from_chain_type(
         llm=llm,
         chain_type="stuff",
-        retriever=vectorstore.as_retriever()
+        retriever=vectorstore.as_retriever(),
+        chain_type_kwargs={"prompt": PROMPT}
     )
     return qa_chain
 
