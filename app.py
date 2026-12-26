@@ -63,7 +63,7 @@ Helpful Answer:"""
     PROMPT = PromptTemplate(template=prompt_template, input_variables=["context", "question"])
     
     llm = ChatGoogleGenerativeAI(
-        model="gemini-2.5-flash",
+        model="gemini-3.8-flash",
         temperature=0,
         google_api_key=api_key
     )
