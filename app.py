@@ -4,28 +4,13 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 import pandas as pd
 from datetime import datetime
 
-st.set_page_config(
-    page_title="Vortixa AI | Clinic Assistant",
-    layout="wide"
-)
+st.set_page_config(page_title="Vortixa AI | Clinic Assistant", layout="wide")
 
-# Custom Vortixa Brand Styling
 st.markdown("""
 <style>
-    .stApp {
-        background-color: #1A050A;
-        color: #FFFFFF;
-    }
-    .stButton>button {
-        background-color: #5E0B1D;
-        color: #FFFFFF;
-        border: 1px solid #F3C7CC;
-        border-radius: 8px;
-    }
-    .stButton>button:hover {
-        background-color: #7A1228;
-        border-color: #FFFFFF;
-    }
+    .stApp { background-color: #1A050A; color: #FFFFFF; }
+    .stButton>button { background-color: #5E0B1D; color: #FFFFFF; border: 1px solid #F3C7CC; border-radius: 8px; }
+    .stButton>button:hover { background-color: #7A1228; border-color: #FFFFFF; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -39,16 +24,11 @@ def load_clinic_data():
 
 @st.cache_resource
 def get_llm():
-    return ChatGoogleGenerativeAI(
-        model="gemini-3.8-flash",
-        temperature=0,
-        google_api_key=api_key
-    )
+    return ChatGoogleGenerativeAI(model="gemini-2.5-flash", temperature=0, google_api_key=api_key)
 
 clinic_text = load_clinic_data()
 llm = get_llm()
 
-# Initialize session states
 if "messages" not in st.session_state:
     st.session_state.messages = [
         {"role": "assistant", "content": "Assalam-o-Alaikum. I am your 24/7 AI Clinic Assistant powered by **Vortixa**. Ask me about timings, fees, or addresses of Hyderabad dental clinics, or request a front-desk callback from the sidebar."}
@@ -57,7 +37,6 @@ if "messages" not in st.session_state:
 if "leads" not in st.session_state:
     st.session_state.leads = []
 
-# Sidebar: Human Handoff & Appointment Booking
 with st.sidebar:
     st.markdown("### Human Handoff & Callback")
     st.caption("Need a doctor's callback or want to book an appointment? Leave your details below:")
@@ -96,11 +75,9 @@ with st.sidebar:
         st.markdown("#### Captured Leads (Reception View)")
         st.dataframe(pd.DataFrame(st.session_state.leads), hide_index=True)
 
-# Main Chat Area
 st.title("24/7 AI Clinic Support & Lead Assistant")
 st.caption("Built by **Vortixa AI** | Verified Hyderabad Clinic Directory")
 
-# 1-Click Sample Question Buttons
 st.markdown("**Quick sample queries:**")
 col1, col2, col3 = st.columns(3)
 sample_prompt = None
@@ -117,12 +94,10 @@ with col3:
 
 st.markdown("---")
 
-# Display chat history
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         st.markdown(message["content"])
 
-# Chat input
 user_input = st.chat_input("Ask about timings, fees, locations, or services...")
 prompt = sample_prompt if sample_prompt else user_input
 
