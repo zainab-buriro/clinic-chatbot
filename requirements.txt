@@ -1,8 +1,5 @@
 streamlit
-langchain
-langchain-community
-langchain-classic
-langchain-text-splitters
-langchain-google-genai
-faiss-cpu
+google-genai
 pypdf
+pandas
+
